@@ -1,0 +1,66 @@
+# ============================
+# SECRETOS Y CREDENCIALES
+# ============================
+.env
+.env.local
+.env.*.local
+
+# ============================
+# SESIÓN DE WHATSAPP (Baileys)
+# Contiene claves criptográficas y tokens de sesión.
+# NUNCA subir al repo.
+# ============================
+auth_info/
+
+# ============================
+# DEPENDENCIAS
+# ============================
+node_modules/
+
+# ============================
+# CONTENIDO GENERADO / ASSETS TEMPORALES
+# ============================
+public/sticker_*.webp
+public/temp_*
+public/*.mp4
+public/*.m4a
+
+# ============================
+# ARCHIVOS DE PRUEBA Y DEBUG
+# ============================
+test-bot.js
+test-db.js
+debug-cache.js
+final-cleanup.js
+bash.exe.stackdump
+
+# Archivos multimedia de prueba
+*.mp4
+*.m4a
+test_*
+
+# ============================
+# HERRAMIENTAS DE IA / AGENTES
+# ============================
+.claude/
+.gemini/
+
+# ============================
+# SISTEMA OPERATIVO
+# ============================
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ============================
+# LOGS
+# ============================
+*.log
+logs/
+npm-debug.log*
+
+# ============================
+# ARCHIVOS TEMPORALES
+# ============================
+tmp/
+temp/

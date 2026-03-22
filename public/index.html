@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StickersYa - Simulador</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #e5ddd5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .phone-container {
+            width: 360px;
+            height: 640px;
+            background-color: #fff;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            background-color: #075e54;
+            color: white;
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header h1 {
+            font-size: 18px;
+            margin: 0;
+            flex-grow: 1;
+        }
+
+        .chat-area {
+            flex-grow: 1;
+            background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png');
+            background-size: cover;
+            padding: 15px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            line-height: 1.4;
+            position: relative;
+        }
+
+        .message.sent {
+            background-color: #dcf8c6;
+            align-self: flex-end;
+            border-top-right-radius: 0;
+        }
+
+        .message.received {
+            background-color: #fff;
+            align-self: flex-start;
+            border-top-left-radius: 0;
+        }
+
+        .input-area {
+            padding: 10px;
+            background-color: #f0f0f0;
+            display: flex;
+            gap: 10px;
+        }
+
+        input {
+            flex-grow: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 20px;
+            outline: none;
+        }
+
+        button {
+            background-color: #075e54;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .sticker-preview {
+            max-width: 150px;
+            border-radius: 8px;
+            display: block;
+        }
+
+        .status {
+            font-size: 10px;
+            color: #999;
+            text-align: right;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="phone-container">
+        <div class="header">
+            <h1>StickersYa Bot</h1>
+            <a href="/gallery.html" style="color: #00ffa3; text-decoration: none; font-size: 14px; font-weight: bold; border-bottom: 2px solid;">Galería Pública</a>
+        </div>
+        <div class="chat-area" id="chat">
+        <!-- Messages loaded dynamically -->
+    </div>
+        <div class="input-area">
+            <input type="text" id="urlInput" placeholder="Pega el link aquí (o deja vacío para ejemplo)..." value="">
+            <button onclick="sendUrl()">></button>
+        </div>
+    </div>
+
+    <script>
+        async function sendUrl() {
+            const input = document.getElementById('urlInput');
+            let url = input.value.trim();
+            if (!url) {
+                url = 'https://www.instagram.com/p/DVvjLkvjKMF/?utm_source=ig_web_button_share_sheet';
+                // No llenamos el input para que no se vea feo, solo usamos la variable 'url'
+                addMessage('No pusiste un link, ¡usaré uno de ejemplo!', 'sent');
+            } else {
+                addMessage(url, 'sent');
+            }
+            input.value = '';
+
+            // Show loading state, don't save to history yet as it's temporary
+        const loadingId = addMessage('⏳ Procesando video...', 'received', false);
+
+        try {
+            const response = await fetch('/api/simulate', {
+                method: 'POST',
+                headers: { 
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ url })
+            });
+            
+            let data;
+            try {
+                data = await response.json();
+            } catch (e) {
+                // If response is not JSON
+                data = { error: `Error del servidor (${response.status})` };
+            }
+            
+            if (!response.ok) {
+                document.getElementById(loadingId).remove();
+                addMessage(`❌ ${data.error || 'Error desconocido'}`, 'received');
+                return;
+            }
+
+            // Remove loading message
+            document.getElementById(loadingId).remove();
+
+            if (data.success) {
+                if (data.allStickers) {
+                    data.allStickers.forEach(stickerUrl => {
+                        addImageMessage(stickerUrl, 'received');
+                    });
+                } else if (data.stickerUrl) {
+                    addImageMessage(data.stickerUrl, 'received');
+                }
+                if (data.message && !data.stickerUrl && !data.allStickers) {
+                    addMessage(data.message, 'received');
+                }
+            } else {
+                addMessage('❌ ' + (data.error || 'Ocurrió un error'), 'received');
+            }
+
+            } catch (err) {
+                document.getElementById(loadingId).remove();
+                addMessage('❌ Error de conexión o formato: ' + err.message, 'received');
+                console.error(err);
+            }
+        }
+
+        // -- HISTORY LOGIC --
+    function getHistory() {
+        const hist = localStorage.getItem('stickersya_history');
+        if (hist) {
+            return JSON.parse(hist);
+        }
+        // Retorna el mensaje por defecto si no hay historial
+        return [{ type: 'received', text: 'Hola! Envíame un link de Instagram, TikTok o YouTube y lo convertiré en sticker.', isImage: false }];
+    }
+
+    function saveToHistory(msgObj) {
+        const hist = getHistory();
+        hist.push(msgObj);
+        if (hist.length > 50) hist.shift(); // keep last 50
+        localStorage.setItem('stickersya_history', JSON.stringify(hist));
+    }
+
+    // -- RENDER LOGIC --
+    function renderTextMessage(text, type, id = null) {
+        const chat = document.getElementById('chat');
+        const div = document.createElement('div');
+        div.className = `message ${type}`;
+        div.innerText = text;
+        if (id) div.id = id;
+        chat.appendChild(div);
+        chat.scrollTop = chat.scrollHeight;
+        return div;
+    }
+
+    function renderImageMessage(src, type) {
+        const chat = document.getElementById('chat');
+        const div = document.createElement('div');
+        div.className = `message ${type}`;
+        
+        const img = document.createElement('img');
+        img.src = src;
+        img.className = 'sticker-preview';
+        
+        div.appendChild(img);
+        chat.appendChild(div);
+        chat.scrollTop = chat.scrollHeight;
+    }
+
+    function loadHistory() {
+        const chat = document.getElementById('chat');
+        chat.innerHTML = ''; // limpiar initial
+        const hist = getHistory();
+        hist.forEach(msg => {
+            if (msg.isImage) {
+                renderImageMessage(msg.src, msg.type);
+            } else {
+                renderTextMessage(msg.text, msg.type);
+            }
+        });
+    }
+
+    // -- ADD LOGIC (Render + Save) --
+    function addMessage(text, type, save = true) {
+        const id = 'msg-' + Date.now();
+        renderTextMessage(text, type, id);
+        if (save) {
+            saveToHistory({ text, type, isImage: false });
+        }
+        return id;
+    }
+
+    function addImageMessage(src, type, save = true) {
+        renderImageMessage(src, type);
+        if (save) {
+            saveToHistory({ src, type, isImage: true });
+        }
+    }
+
+    window.onload = loadHistory;
+</script>
+
+</body>
+
+</html>
